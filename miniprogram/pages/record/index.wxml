@@ -1,0 +1,56 @@
+<!--pages/record/index.wxml-->
+<view class="container" style="padding: 0; background: transparent;">
+  <view class="modal-mask" bindtap="cancelRecord"></view>
+  <view class="record-sheet">
+    <!-- Header -->
+    <view class="sheet-header flex-row justify-between">
+      <text class="text-h2">记一笔</text>
+      <text class="icon-close" bindtap="cancelRecord">✕</text>
+    </view>
+    
+    <!-- Exchange View (Payer & Receiver) -->
+    <view class="exchange-view card flex-row justify-center">
+      <!-- Payer -->
+      <view class="person-wrapper flex-col align-center" bindtap="showPayerPicker">
+        <view class="avatar-wrapper-relative">
+          <image class="person-avatar" src="{{payer.avatarUrl || '/images/avatar.png'}}"></image>
+        </view>
+        <text class="text-body mt-xs font-bold">{{payer.nickName || '请选择'}} <text class="text-sub" wx:if="{{payer.userId === openid}}">(我)</text></text>
+      </view>
+
+      <!-- Swap Icon -->
+      <view class="swap-action flex-col align-center mx-xl" bindtap="swapRoles">
+        <text class="icon-swap text-primary">⇄</text>
+        <text class="text-primary text-sub mt-xs">互换</text>
+      </view>
+
+      <!-- Receiver -->
+      <view class="person-wrapper flex-col align-center" bindtap="showReceiverPicker">
+        <view class="avatar-wrapper-relative">
+          <image class="person-avatar" src="{{receiver.avatarUrl || '/images/avatar.png'}}"></image>
+        </view>
+        <text class="text-body mt-xs font-bold">{{receiver.nickName || '请选择'}} <text class="text-sub" wx:if="{{receiver.userId === openid}}">(我)</text></text>
+      </view>
+    </view>
+
+    <!-- Amount Input -->
+    <view class="amount-view flex-row justify-between align-end">
+      <text class="currency-symbol">¥</text>
+      <input class="amount-input" type="number" placeholder="0" value="{{amount}}" bindinput="onAmountInput"/>
+      <view class="amount-controls flex-col justify-center ml-sm">
+        <view class="control-btn" bindtap="increaseAmount">▲</view>
+        <view class="control-btn" bindtap="decreaseAmount">▼</view>
+      </view>
+    </view>
+    <view class="divider mt-sm mb-lg"></view>
+
+    <!-- Remark -->
+    <input class="remark-input text-center" placeholder="添加备注 (选填，最多10字)" maxlength="10" bindinput="onRemarkInput" value="{{remark}}"/>
+
+    <!-- Submit Button -->
+    <button class="btn-primary submit-btn mt-xl" bindtap="submitRecord" disabled="{{!canSubmit}}">确认记账</button>
+  </view>
+</view>
+
+<!-- Payer / Receiver Picker ActionSheet Placeholder -->
+<!-- We will use wx.showActionSheet in JS for choosing members to keep it simple and native -->

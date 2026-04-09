@@ -1,0 +1,19 @@
+/* pages/history/index.wxss */
+.history-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.history-item {
+  display: flex;
+  flex-direction: column;
+  transition: all 0.2s ease;
+}
+
+.history-item:active {
+  transform: scale(0.98);
+  opacity: 0.9;
+}
+
+.mb-sm { margin-bottom: var(--spacing-sm); }
+.font-bold { font-weight: 600; font-size: 36rpx; }

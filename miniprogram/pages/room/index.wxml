@@ -1,0 +1,265 @@
+<!--pages/room/index.wxml-->
+<view class="container pb-spacing">
+  <!-- Navbar Placeholder (Native or Custom depending on configuration) -->
+  <view class="room-header flex-row justify-between">
+    <view class="flex-col">
+      <text class="text-h2" bindtap="editRoomName">{{room.name || '房间详情'}}</text>
+      <text class="text-sub mt-xs" wx:if="{{isCreator}}">点击名称可修改</text>
+    </view>
+    <block wx:if="{{isCreator}}">
+      <image class="action-icon" src="/images/icons/end.svg" bindtap="showCreatorActions"></image>
+    </block>
+    <block wx:else>
+      <text class="text-sub font-bold action-end" bindtap="leaveRoom">退出</text>
+    </block>
+  </view>
+
+  <!-- Members Horizontal Scroll -->
+  <view class="members-section">
+    <view class="title-row">
+      <view class="title-main">
+        <view class="flex-row align-center">
+          <text class="text-h2">成员</text>
+          <text class="text-sub tag-online ml-xs">{{roomLoading ? '--' : memberCount}}人</text>
+        </view>
+        <text class="title-sub">点头像记分</text>
+      </view>
+      <view class="flex-row align-center title-actions">
+        <button class="title-action-btn btn-invite-sm" bindtap="openInviteModal">邀请</button>
+        <button class="title-action-btn btn-batch-sm" wx:if="{{!roomLoading && memberCount > 1}}" bindtap="openBatchTransferModal">批量转</button>
+      </view>
+    </view>
+    <block wx:if="{{roomLoading}}">
+      <view class="module-loading members-loading">
+        <view class="loading-dot"></view>
+        <text class="loading-text">成员信息加载中...</text>
+      </view>
+      <view class="members-row skeleton-row">
+        <view class="member-item skeleton-member" wx:for="{{[1,2,3]}}" wx:key="*this">
+          <view class="member-avatar skeleton-block"></view>
+          <view class="skeleton-line skeleton-name"></view>
+          <view class="skeleton-line skeleton-score"></view>
+        </view>
+      </view>
+    </block>
+    <block wx:else>
+      <scroll-view class="members-scroll" scroll-x="true" enable-flex="true">
+        <view class="members-row">
+          <view class="member-item" wx:for="{{room.members}}" wx:key="userId" bindtap="onMemberTap" data-id="{{item.userId}}" hover-class="item-hover" hover-stay-time="80">
+            <view class="avatar-wrapper-relative">
+              <image class="member-avatar {{item.userId === openid ? 'border-primary' : ''}}" src="{{item.avatarUrl || '/images/avatars/avatar.png'}}"></image>
+              <view class="badge-me" wx:if="{{item.userId === openid}}">我</view>
+            </view>
+            <text class="member-name text-body">{{item.nickName}}</text>
+            <text class="member-score text-h2 {{item.score >= 0 ? 'text-positive' : 'text-negative'}}">{{item.score > 0 ? '+' : ''}}{{item.score}}</text>
+          </view>
+          <button class="member-item btn-invite" bindtap="openInviteModal" hover-class="item-hover" hover-stay-time="80">
+            <view class="invite-icon-wrapper">
+              <text class="icon-add-user">+</text>
+            </view>
+            <text class="text-sub mt-xs">邀请</text>
+          </button>
+        </view>
+      </scroll-view>
+      <view class="member-empty-tip" wx:if="{{memberCount <= 1}}">
+        <text class="text-sub">当前仅你一人，点击“邀请”让好友加入后开始记账</text>
+      </view>
+    </block>
+  </view>
+
+  <!-- Records Flow -->
+  <view class="records-section mt-lg" bindtap="closeRecordSwipe">
+    <view class="flex-row justify-between mb-sm records-toolbar">
+      <view class="flex-col">
+        <text class="text-h2">流水</text>
+        <text class="text-sub mt-xs" wx:if="{{records.length}}">左滑删 · 右上撤</text>
+      </view>
+      <button class="title-action-btn btn-revoke-sm" wx:if="{{isCreator && records.length > 0}}" bindtap="revokeLatestRecord">撤销最新</button>
+    </view>
+    <block wx:if="{{recordsLoading}}">
+      <view class="module-loading">
+        <view class="loading-dot"></view>
+        <text class="loading-text">流水加载中...</text>
+      </view>
+      <view class="record-item card skeleton-record" wx:for="{{[1,2]}}" wx:key="*this">
+        <view class="skeleton-line skeleton-record-title"></view>
+        <view class="skeleton-line skeleton-record-main"></view>
+        <view class="skeleton-line skeleton-record-sub"></view>
+      </view>
+    </block>
+    <block wx:elif="{{records.length > 0}}">
+      <view class="record-list timeline-list">
+        <view class="timeline-wrapper" wx:for="{{records}}" wx:key="_id">
+          <view class="timeline-dot {{item.payerId === openid ? 'bg-negative' : 'bg-primary'}} {{item.isLatest ? 'timeline-dot-latest' : ''}}"></view>
+          <view class="record-swipe-item" data-id="{{item._id}}" bindtouchstart="onRecordTouchStart" bindtouchend="onRecordTouchEnd">
+            <view class="record-delete-action" catchtap="deleteRecord" data-id="{{item._id}}">
+              <text>删除</text>
+            </view>
+            <view class="record-item flex-col record-swipe-content {{swipedRecordId === item._id ? 'record-swipe-open' : ''}}">
+              <view class="flex-row justify-between mb-xs w-full">
+                <view class="flex-row align-center">
+                  <text class="text-sub">{{item.timeStr}}</text>
+                  <text class="record-latest-tag" wx:if="{{item.isLatest}}">最新</text>
+                </view>
+                <view class="total-tag text-sub">总计: {{item.totalAmount}}分</view>
+              </view>
+              <view class="record-detail flex-row w-full justify-between">
+                <view class="payer-side flex-col align-end">
+                  <text class="payer-name">{{item.payerName}} <text class="text-sub" wx:if="{{item.payerId === openid}}">(我)</text></text>
+                  <text class="text-negative text-sub mt-xs">支出</text>
+                </view>
+                <view class="arrow-side">
+                  <text class="icon-arrow-right"></text>
+                </view>
+                <view class="receiver-side flex-col">
+                  <view class="receiver-row flex-row justify-between {{r.userId === openid ? 'bg-primary-light' : 'bg-gray-light'}}" wx:for="{{item.receivers}}" wx:for-item="r" wx:key="userId">
+                    <text class="text-body">{{r.nickName}} <text class="text-sub" wx:if="{{r.userId === openid}}">(我)</text></text>
+                    <text class="text-positive font-bold">+{{r.amount}}</text>
+                  </view>
+                </view>
+              </view>
+              <view wx:if="{{item.remark}}" class="remark-row flex-row text-sub w-full">
+                <text class="icon-chat"></text>
+                <text class="ml-xs">备注: {{item.remark}}</text>
+              </view>
+            </view>
+          </view>
+        </view>
+      </view>
+    </block>
+    <block wx:else>
+      <view class="empty-state">
+        <text>暂无记账记录</text>
+      </view>
+    </block>
+  </view>
+
+  <view class="invite-modal-mask" wx:if="{{showInviteModal}}" bindtap="closeInviteModal">
+    <view class="invite-modal" catchtap="noop">
+      <view class="invite-modal-close" bindtap="closeInviteModal" hover-class="item-hover" hover-stay-time="80">×</view>
+      <view class="invite-header">
+        <view class="invite-title">邀请好友加入</view>
+        <view class="invite-room-no">房号：<text class="text-primary">{{room.roomNo || shortRoomNo}}</text></view>
+      </view>
+      <view class="invite-code-box">
+        <view class="invite-code-inner">
+          <image wx:if="{{inviteCodeUrl}}" class="invite-code-image" src="{{inviteCodeUrl}}" mode="aspectFit"></image>
+          <text wx:elif="{{inviteCodeLoading}}" class="invite-code-text">小程序码生成中...</text>
+          <text wx:else class="invite-code-text">分享卡片 / 小程序码</text>
+        </view>
+      </view>
+      <view class="invite-subtitle">也可直接分享或添加虚拟成员</view>
+      <button class="invite-share-btn" open-type="share" bindtap="closeInviteModal" hover-class="item-hover" hover-stay-time="80">转发给好友</button>
+      <button class="invite-virtual-btn" bindtap="addVirtualMember" hover-class="item-hover" hover-stay-time="80">添加虚拟成员</button>
+    </view>
+  </view>
+
+  <view class="transfer-sheet-mask" wx:if="{{showTransferModal}}" bindtap="closeTransferModal">
+    <view class="transfer-sheet {{transferMode === 'batch' ? 'transfer-sheet-batch' : ''}}" catchtap="noop">
+      <view class="transfer-sheet-handle"></view>
+      <view class="transfer-sheet-header">
+        <view class="transfer-sheet-action transfer-sheet-cancel" bindtap="closeTransferModal">取消</view>
+        <text class="transfer-title">{{transferMode === 'batch' ? '批量转' : '记一笔'}}</text>
+        <view class="transfer-sheet-action transfer-sheet-submit {{(isSubmittingTransfer || !canSubmitTransfer) ? 'transfer-sheet-submit-disabled' : ''}}" bindtap="submitTransfer">{{isSubmittingTransfer ? '提交中' : '确定'}}</view>
+      </view>
+      <view class="transfer-users-card" wx:if="{{transferMode === 'single'}}">
+        <view class="transfer-user">
+          <image class="transfer-avatar" src="{{(isTransferOut ? transferMe.avatarUrl : transferTarget.avatarUrl) || '/images/avatars/avatar.png'}}"></image>
+          <text class="transfer-name">{{isTransferOut ? transferMe.nickName : transferTarget.nickName}} <text class="text-sub" wx:if="{{isTransferOut}}">(我)</text></text>
+        </view>
+        <view class="transfer-swap-btn" bindtap="toggleTransferDirection" hover-class="item-hover" hover-stay-time="80">
+          <text class="icon-arrow-right swap-icon"></text>
+          <text class="swap-text">互换</text>
+        </view>
+        <view class="transfer-user">
+          <image class="transfer-avatar" src="{{(isTransferOut ? transferTarget.avatarUrl : transferMe.avatarUrl) || '/images/avatars/avatar.png'}}"></image>
+          <text class="transfer-name">{{isTransferOut ? transferTarget.nickName : transferMe.nickName}} <text class="text-sub" wx:if="{{!isTransferOut}}">(我)</text></text>
+        </view>
+      </view>
+      <view class="transfer-users-card batch-payer-card" wx:else>
+        <view class="batch-payer-main">
+          <image class="transfer-avatar" src="{{transferMe.avatarUrl || '/images/avatars/avatar.png'}}"></image>
+          <view class="flex-col ml-xs">
+            <text class="transfer-name align-left">{{transferMe.nickName}} (我)</text>
+            <text class="text-sub mt-xs">我向多人转</text>
+          </view>
+        </view>
+      </view>
+
+      <view class="transfer-amount-section flex-row align-center" wx:if="{{transferMode === 'single'}}">
+        <text class="transfer-currency">¥</text>
+        <input class="transfer-amount-input-large" type="number" focus="{{transferAmountFocus}}" cursor-spacing="100" placeholder="0" placeholder-class="amount-placeholder" value="{{transferAmount}}" bindfocus="onTransferAmountFocus" bindblur="onTransferAmountBlur" bindinput="onTransferAmountInput" />
+      </view>
+
+      <view class="batch-transfer-panel" wx:if="{{transferMode === 'batch'}}">
+        <view class="batch-section">
+          <text class="batch-section-title">选收款人</text>
+          <view class="batch-candidate-list">
+            <view class="batch-candidate-chip {{batchReceiverMap[item.userId] ? 'batch-candidate-chip-active' : ''}}" wx:for="{{transferCandidates}}" wx:key="userId" data-id="{{item.userId}}" bindtap="onBatchMemberTap">
+              <image class="batch-candidate-avatar" src="{{item.avatarUrl || '/images/avatars/avatar.png'}}"></image>
+              <text class="batch-candidate-name">{{item.nickName}}</text>
+            </view>
+          </view>
+        </view>
+        <view class="batch-section" wx:if="{{batchTransferMembers.length > 0}}">
+          <text class="batch-section-title">金额方式</text>
+          <view class="batch-mode-switch">
+            <view class="batch-mode-item {{batchAmountMode === 'manual' ? 'batch-mode-item-active' : ''}}" data-mode="manual" bindtap="switchBatchAmountMode">分别填</view>
+            <view class="batch-mode-item {{batchAmountMode === 'same' ? 'batch-mode-item-active' : ''}}" data-mode="same" bindtap="switchBatchAmountMode">统一额</view>
+          </view>
+        </view>
+        <view class="batch-section batch-section-amount" wx:if="{{batchTransferMembers.length > 0 && batchAmountMode === 'manual'}}">
+          <text class="batch-section-title">分别填金额</text>
+          <scroll-view class="batch-amount-scroll" scroll-y="true" enhanced="true" show-scrollbar="false">
+            <view class="batch-amount-list">
+              <view class="batch-amount-row" wx:for="{{batchTransferMembers}}" wx:key="userId">
+                <view class="batch-member-info">
+                  <image class="batch-candidate-avatar" src="{{item.avatarUrl || '/images/avatars/avatar.png'}}"></image>
+                  <text class="batch-member-name">{{item.nickName}}</text>
+                </view>
+                <view class="batch-amount-input-wrap">
+                  <text class="batch-amount-prefix">¥</text>
+                  <input class="batch-amount-input" type="number" cursor-spacing="40" adjust-position="false" hold-keyboard="true" data-id="{{item.userId}}" value="{{item.amount}}" bindfocus="onBatchAmountFocus" bindblur="onBatchAmountBlur" bindinput="onBatchAmountInput" placeholder="输入分数" placeholder-class="remark-placeholder" />
+                </view>
+              </view>
+            </view>
+          </scroll-view>
+        </view>
+        <view class="batch-section batch-section-amount" wx:if="{{batchTransferMembers.length > 0 && batchAmountMode === 'same'}}">
+          <text class="batch-section-title">统一金额（{{batchTransferMembers.length}}人）</text>
+          <view class="batch-same-amount-wrap">
+            <text class="batch-amount-prefix">¥</text>
+            <input class="batch-same-amount-input" type="number" cursor-spacing="40" adjust-position="false" hold-keyboard="true" value="{{batchSameAmount}}" bindinput="onBatchSameAmountInput" placeholder="输入每人分数" placeholder-class="remark-placeholder" />
+          </view>
+        </view>
+        <view class="batch-empty-tip" wx:else>
+          <text class="batch-empty-tip-icon">💡</text>
+          <text class="batch-empty-tip-text">先选收款人，再填分数</text>
+        </view>
+      </view>
+
+      <view class="transfer-remark-section {{transferKeyboardVisible && transferMode === 'single' ? 'transfer-remark-section-compact' : ''}}" wx:if="{{transferMode === 'single'}}">
+        <input class="transfer-remark-input-new" maxlength="10" placeholder="备注（选填）" placeholder-class="remark-placeholder" value="{{transferRemark}}" bindinput="onTransferRemarkInput" />
+      </view>
+    </view>
+  </view>
+
+  <view class="invite-modal-mask" wx:if="{{showProfileModal}}" bindtap="closeProfileModal">
+    <view class="profile-modal" catchtap="noop">
+      <view class="transfer-title">编辑个人信息</view>
+      <button class="profile-avatar-btn" open-type="chooseAvatar" bind:chooseavatar="onChooseProfileAvatar">
+        <image class="profile-avatar" src="{{editAvatarUrl || '/images/avatars/avatar.png'}}"></image>
+      </button>
+      <input class="profile-nickname-input" type="nickname" maxlength="12" placeholder="输入昵称" value="{{editNickName}}" bindinput="onProfileNicknameInput" />
+      <view class="transfer-btn-row">
+        <button class="transfer-cancel-btn" bindtap="closeProfileModal">取消</button>
+        <button class="transfer-submit-btn" loading="{{isSavingProfile}}" disabled="{{isSavingProfile || !canSaveProfile}}" bindtap="saveProfile">保存</button>
+      </view>
+    </view>
+  </view>
+
+  <!-- Back to top button -->
+  <view class="back-to-top {{showBackToTop ? 'back-to-top-show' : ''}}" bindtap="scrollToTop">
+    <text class="icon-arrow-up"></text>
+  </view>
+</view>

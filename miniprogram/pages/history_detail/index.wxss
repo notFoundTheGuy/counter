@@ -1,0 +1,129 @@
+/* pages/history_detail/index.wxss */
+.pb-spacing {
+  padding-bottom: var(--spacing-xl);
+}
+
+.btn-share {
+  font-size: 28rpx;
+  line-height: 1.5;
+  color: var(--primary);
+  background: transparent;
+  padding: 0;
+  margin: 0;
+}
+.btn-share::after {
+  display: none;
+}
+
+.members-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--spacing-md);
+}
+
+.member-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  background: var(--bg-color);
+  padding: var(--spacing-sm);
+  border-radius: var(--radius-sm);
+}
+
+.member-avatar {
+  width: 96rpx;
+  height: 96rpx;
+  border-radius: var(--radius-full);
+  margin-bottom: var(--spacing-xs);
+}
+
+.member-name {
+  font-size: 24rpx;
+  max-width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-align: center;
+}
+
+.member-score {
+  font-size: 32rpx;
+  margin-top: var(--spacing-xs);
+}
+
+.records-section {
+  flex: 1;
+}
+
+.mb-xs { margin-bottom: var(--spacing-xs); }
+.mt-xs { margin-top: var(--spacing-xs); }
+.mb-sm { margin-bottom: var(--spacing-sm); }
+.mb-md { margin-bottom: var(--spacing-md); }
+.mt-md { margin-top: var(--spacing-md); }
+
+.record-item {
+  padding: var(--spacing-md);
+}
+
+.record-detail {
+  flex-wrap: wrap;
+  align-items: center;
+  line-height: 1.6;
+}
+
+.payer {
+  color: var(--negative);
+}
+
+.arrow {
+  margin: 0 var(--spacing-xs);
+  color: var(--text-muted);
+}
+
+.receivers {
+  flex: 1;
+  display: flex;
+  flex-wrap: wrap;
+  color: var(--primary);
+  font-weight: 500;
+}
+
+.remark {
+  background: var(--bg-color);
+  padding: 8rpx 16rpx;
+  border-radius: var(--radius-sm);
+  display: inline-block;
+}
+
+.back-to-top {
+  position: fixed;
+  right: 32rpx;
+  bottom: 120rpx;
+  width: 88rpx;
+  height: 88rpx;
+  background: var(--surface);
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 4rpx 24rpx rgba(0, 0, 0, 0.12);
+  z-index: 100;
+  opacity: 0;
+  transform: translateY(40rpx) scale(0.9);
+  pointer-events: none;
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  border: 2rpx solid var(--border);
+}
+
+.back-to-top-show {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+  pointer-events: auto;
+}
+
+.icon-arrow-up::before {
+  content: "↑";
+  font-size: 40rpx;
+  color: var(--text-main);
+  font-weight: bold;
+}

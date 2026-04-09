@@ -1,0 +1,135 @@
+<!--pages/index/index.wxml-->
+<view class="container">
+  <!-- Header / User Profile -->
+  <view class="header flex-row" wx:if="{{hasUserInfo}}">
+    <view class="flex-row" style="flex: 1; align-items: center;">
+      <button class="avatar-wrapper" open-type="chooseAvatar" bind:chooseavatar="onChooseAvatar">
+        <image class="avatar" src="{{userInfo.avatarUrl || '/images/avatar.png'}}"></image>
+      </button>
+      <view class="flex-col user-info">
+        <input type="nickname" class="nickname text-h2" value="{{userInfo.nickName}}" bindblur="onInputNickname" placeholder="点击设置昵称"/>
+        <text class="text-sub" style="text-align: left;">ID: {{shortOpenId}}</text>
+      </view>
+    </view>
+  </view>
+  
+  <view class="header flex-row justify-center loading-wrap" wx:else>
+    <text class="text-sub">正在初始化记账空间...</text>
+  </view>
+
+  <view class="active-room-hero" wx:if="{{hasUserInfo && activeRoom}}" bindtap="goToActiveRoom">
+    <view class="flex-row justify-between align-center">
+      <view class="flex-col hero-main">
+        <view class="flex-row align-center mb-xs">
+          <text class="hero-tag">进行中</text>
+          <text class="hero-room-no" wx:if="{{activeRoom.roomNo}}">房号 {{activeRoom.roomNo}}</text>
+        </view>
+        <text class="hero-title">{{activeRoom.name}}</text>
+        <text class="hero-subtitle">{{activeRoom.memberCount}}人在线 · 开局于 {{activeRoom.dateStr}}</text>
+      </view>
+      <view class="hero-score-wrap">
+        <text class="hero-score-label">当前分数</text>
+        <text class="hero-score {{activeRoom.myScore > 0 ? 'text-positive' : (activeRoom.myScore < 0 ? 'text-negative' : 'text-white')}}">{{activeRoom.myScore > 0 ? '+' : ''}}{{activeRoom.myScore}}</text>
+      </view>
+    </view>
+    <view class="continue-btn">继续当前房间</view>
+  </view>
+
+  <!-- Actions Grid -->
+  <view class="action-grid" wx:if="{{hasUserInfo}}">
+    <view class="action-card action-card-create flex-col {{isCreatingRoom ? 'action-card-disabled' : ''}}" bindtap="createRoom">
+      <view class="icon-wrapper bg-primary-light">
+        <text class="icon-plus">+</text>
+      </view>
+      <text class="action-text">创建房间</text>
+    </view>
+    <view class="action-card action-card-join flex-col" bindtap="scanToJoin">
+      <view class="icon-wrapper bg-blue-light">
+        <text class="icon-scan"></text>
+      </view>
+      <text class="action-text">扫码加入</text>
+    </view>
+  </view>
+
+  <!-- Stats Section (Dark Card) -->
+  <view class="stats card-dark flex-col" wx:if="{{hasUserInfo}}">
+    <text class="text-body text-light-muted mb-xs">总净输赢（分）</text>
+    <text class="score-main {{userInfo.totalScore >= 0 ? 'text-positive' : 'text-negative'}} mb-lg">{{userInfo.totalScore > 0 ? '+' : ''}}{{userInfo.totalScore || 0}}</text>
+    
+    <view class="flex-row bottom-stats">
+      <view class="stat-item flex-col">
+        <text class="text-sub text-light-muted mb-xs">参与局数</text>
+        <text class="text-h2 text-white">{{userInfo.totalGames || 0}}</text>
+      </view>
+      <view class="divider"></view>
+      <view class="stat-item flex-col">
+        <text class="text-sub text-light-muted mb-xs">胜率</text>
+        <text class="text-h2 text-white">{{winRate}}%</text>
+      </view>
+    </view>
+  </view>
+
+  <!-- Recent History -->
+  <view class="recent-history" wx:if="{{hasUserInfo}}">
+    <view class="flex-row justify-between mb-sm title-bar">
+      <text class="text-h2">最近对局</text>
+      <text class="text-sub link" bindtap="goToHistory">历史记录 ></text>
+    </view>
+    
+    <block wx:if="{{activeRoom || recentRooms.length > 0}}">
+      <view class="history-list">
+        <!-- Active Room -->
+        <view class="history-item active-room-item card flex-row justify-between" wx:if="{{activeRoom}}" bindtap="goToRoomDetail" data-id="{{activeRoom._id}}" data-status="{{0}}">
+          <view class="flex-row">
+            <view class="icon-group active-icon-group">
+              <text class="icon-playing"></text>
+            </view>
+            <view class="flex-col ml-sm">
+              <view class="flex-row align-center mb-xs">
+                <text class="text-body font-bold">{{activeRoom.name}}</text>
+                <view class="tag-playing ml-xs">进行中</view>
+              </view>
+              <text class="text-sub">{{activeRoom.dateStr}}</text>
+            </view>
+          </view>
+          <text class="text-body font-bold {{activeRoom.myScore > 0 ? 'text-positive' : (activeRoom.myScore < 0 ? 'text-negative' : '')}}">{{activeRoom.myScore > 0 ? '+' : ''}}{{activeRoom.myScore}}</text>
+        </view>
+
+        <!-- Ended Rooms -->
+        <view class="history-item card flex-row justify-between" wx:for="{{recentRooms}}" wx:key="_id" bindtap="goToRoomDetail" data-id="{{item._id}}" data-status="{{1}}">
+          <view class="flex-row">
+            <view class="icon-group">
+              <text class="icon-users"></text>
+            </view>
+            <view class="flex-col ml-sm">
+              <text class="text-body font-bold mb-xs">{{item.name}}</text>
+              <text class="text-sub">{{item.dateStr}}</text>
+            </view>
+          </view>
+          <text class="text-body font-bold {{item.myScore > 0 ? 'text-positive' : (item.myScore < 0 ? 'text-negative' : '')}}">{{item.myScore > 0 ? '+' : ''}}{{item.myScore}}</text>
+        </view>
+      </view>
+    </block>
+    <block wx:else>
+      <view class="empty-state">
+        <text>暂无对局记录</text>
+      </view>
+    </block>
+  </view>
+
+  <!-- Conflict Modal -->
+  <view class="create-conflict-mask" wx:if="{{showCreateConflictModal}}">
+    <view class="create-conflict-dialog">
+      <view class="create-conflict-title">提示</view>
+      <view class="create-conflict-content">
+        <text class="create-conflict-line">你已有进行中房间，是否创建新房间？</text>
+        <text class="create-conflict-line text-warning">创建新房间会退出进行中房间</text>
+      </view>
+      <view class="create-conflict-actions">
+        <view class="create-conflict-btn create-conflict-btn-left" bindtap="handleCreateConflictEnterRoom">进入已有房间</view>
+        <view class="create-conflict-btn create-conflict-btn-right" bindtap="handleCreateConflictConfirmCreate">确定</view>
+      </view>
+    </view>
+  </view>
+
+</view>

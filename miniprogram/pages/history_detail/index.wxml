@@ -1,0 +1,60 @@
+<!--pages/history_detail/index.wxml-->
+<view class="container pb-spacing">
+  <!-- Room Final Result -->
+  <view class="card">
+    <view class="flex-row justify-between mb-sm">
+      <text class="text-h2">{{room.name || '房间详情'}}</text>
+      <button class="btn-share text-sub" open-type="share">分享战绩</button>
+    </view>
+    <view class="text-sub mb-md">结束时间: {{room.dateStr}}</view>
+    
+    <view class="members-grid">
+      <view class="member-item" wx:for="{{room.members}}" wx:key="userId">
+        <image class="member-avatar" src="{{item.avatarUrl || '/images/avatar.png'}}"></image>
+        <text class="member-name text-body">{{item.nickName}}</text>
+        <text class="member-score text-h2 {{item.score > 0 ? 'text-positive' : (item.score < 0 ? 'text-negative' : '')}}">{{item.score > 0 ? '+' : ''}}{{item.score}}</text>
+      </view>
+    </view>
+  </view>
+
+  <!-- Records Flow -->
+  <view class="records-section mt-md">
+    <view class="flex-row justify-between mb-sm">
+      <text class="text-h2">对局流水</text>
+      <view class="flex-row">
+        <text class="text-sub" wx:if="{{records.length > 0}}">共 {{records.length}} 笔</text>
+      </view>
+    </view>
+    
+    <block wx:if="{{records.length > 0}}">
+      <view class="record-list">
+        <view class="record-item card" wx:for="{{records}}" wx:key="_id">
+          <view class="flex-row justify-between mb-xs">
+            <text class="text-sub">{{item.timeStr}}</text>
+            <text class="text-body font-medium">总计: {{item.totalAmount}}分</text>
+          </view>
+          <view class="record-detail flex-row">
+            <text class="payer font-bold">{{item.payerName}} (支出)</text>
+            <text class="arrow"> → </text>
+            <view class="receivers">
+              <text wx:for="{{item.receivers}}" wx:for-item="r" wx:key="userId" class="receiver">
+                {{r.nickName}}({{r.amount}})<text wx:if="{{index < item.receivers.length - 1}}">、</text>
+              </text>
+            </view>
+          </view>
+          <view wx:if="{{item.remark}}" class="remark text-sub mt-xs">备注: {{item.remark}}</view>
+        </view>
+      </view>
+    </block>
+    <block wx:else>
+      <view class="empty-state">
+        <text>暂无记账记录</text>
+      </view>
+    </block>
+  </view>
+  
+  <!-- Back to top button -->
+  <view class="back-to-top {{showBackToTop ? 'back-to-top-show' : ''}}" bindtap="scrollToTop">
+    <text class="icon-arrow-up"></text>
+  </view>
+</view>

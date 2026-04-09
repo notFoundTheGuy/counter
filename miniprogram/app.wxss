@@ -1,0 +1,144 @@
+/**app.wxss**/
+page {
+  /* Colors */
+  --primary: #16C58B; /* 对应设计稿中的绿色 */
+  --primary-dark: #0B9A6B;
+  --primary-light: #E4F9F2;
+  --negative: #FF4D4F; /* 对应设计稿中的红色 */
+  --negative-light: #FFEBEB;
+  --bg-color: #F7F8FA; /* 背景色 */
+  --surface: #FFFFFF; /* 卡片白色 */
+  --surface-dark: #222934; /* 顶部数据卡片深色 */
+  --text-main: #333333;
+  --text-sub: #999999;
+  --text-muted: #CCCCCC;
+  --border: #F0F0F0;
+
+  /* Typography */
+  --font-family: -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Helvetica, Segoe UI, Arial, Roboto, 'PingFang SC', 'miui', 'Hiragino Sans GB', 'Microsoft Yahei', sans-serif;
+  
+  /* Layout */
+  --spacing-xs: 12rpx;
+  --spacing-sm: 20rpx;
+  --spacing-md: 32rpx;
+  --spacing-lg: 48rpx;
+  --spacing-xl: 64rpx;
+  --radius-sm: 16rpx;
+  --radius-md: 24rpx;
+  --radius-lg: 32rpx;
+  --radius-full: 9999rpx;
+
+  /* Shadows */
+  --shadow-sm: 0 4rpx 12rpx rgba(0, 0, 0, 0.03);
+  --shadow-md: 0 8rpx 24rpx rgba(0, 0, 0, 0.06);
+
+  background: var(--bg-color);
+  color: var(--text-main);
+  font-family: var(--font-family);
+  font-size: 28rpx;
+  line-height: 1.5;
+  box-sizing: border-box;
+}
+
+view, text, image, button, input {
+  box-sizing: border-box;
+}
+
+.container {
+  min-height: 100vh;
+  padding: var(--spacing-md);
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+/* Card Style */
+.card {
+  background: var(--surface);
+  border-radius: var(--radius-md);
+  padding: var(--spacing-md);
+  box-shadow: var(--shadow-sm);
+  margin-bottom: var(--spacing-md);
+}
+
+/* Button Reset & Styles */
+button {
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  font-size: 32rpx;
+  font-weight: 500;
+  line-height: 1;
+  border-radius: var(--radius-md);
+}
+button::after {
+  display: none;
+}
+
+.btn-primary {
+  background: var(--primary);
+  color: #FFFFFF;
+  padding: 24rpx;
+  text-align: center;
+  transition: all 0.2s ease;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  box-shadow: var(--shadow-sm);
+  border-radius: var(--radius-md);
+}
+.btn-primary:active {
+  transform: scale(0.98);
+  opacity: 0.9;
+}
+
+/* Typography Helpers */
+.text-h1 {
+  font-size: 64rpx;
+  font-weight: 600;
+}
+.text-h2 {
+  font-size: 36rpx;
+  font-weight: 600;
+  color: var(--text-main);
+}
+.text-body {
+  font-size: 28rpx;
+  color: var(--text-main);
+}
+.text-sub {
+  font-size: 24rpx;
+  color: var(--text-sub);
+}
+.text-positive {
+  color: var(--primary);
+}
+.text-negative {
+  color: var(--negative);
+}
+
+/* Flex Helpers */
+.flex-row {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+}
+.flex-col {
+  display: flex;
+  flex-direction: column;
+}
+.justify-between {
+  justify-content: space-between;
+}
+.justify-center {
+  justify-content: center;
+}
+
+/* Empty State */
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: var(--spacing-xl) 0;
+  color: var(--text-muted);
+}

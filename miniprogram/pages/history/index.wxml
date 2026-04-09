@@ -1,0 +1,22 @@
+<!--pages/history/index.wxml-->
+<view class="container">
+  <block wx:if="{{historyList.length > 0}}">
+    <view class="history-list">
+      <view class="card history-item" wx:for="{{historyList}}" wx:key="_id" bindtap="goToDetail" data-id="{{item._id}}">
+        <view class="flex-row justify-between mb-sm">
+          <text class="text-h2">{{item.name}}</text>
+          <text class="text-body font-bold {{item.myScore > 0 ? 'text-positive' : (item.myScore < 0 ? 'text-negative' : '')}}">{{item.myScore > 0 ? '+' : ''}}{{item.myScore}}</text>
+        </view>
+        <view class="flex-row justify-between">
+          <text class="text-sub">{{item.dateStr}}</text>
+          <text class="text-sub">{{item.memberCount}} 人局</text>
+        </view>
+      </view>
+    </view>
+  </block>
+  <block wx:else>
+    <view class="empty-state">
+      <text>暂无历史对局记录</text>
+    </view>
+  </block>
+</view>
