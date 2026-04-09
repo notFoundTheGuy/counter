@@ -13,7 +13,7 @@
       <!-- Payer -->
       <view class="person-wrapper flex-col align-center" bindtap="showPayerPicker">
         <view class="avatar-wrapper-relative">
-          <image class="person-avatar" src="{{payer.avatarUrl || '/images/avatar.png'}}"></image>
+          <image class="person-avatar" src="{{payer.avatarUrl || '/images/avatar.png'}}" binderror="onAvatarError" data-field="payer.avatarUrl" data-fallback="/images/avatar.png"></image>
         </view>
         <text class="text-body mt-xs font-bold">{{payer.nickName || '请选择'}} <text class="text-sub" wx:if="{{payer.userId === openid}}">(我)</text></text>
       </view>
@@ -27,7 +27,7 @@
       <!-- Receiver -->
       <view class="person-wrapper flex-col align-center" bindtap="showReceiverPicker">
         <view class="avatar-wrapper-relative">
-          <image class="person-avatar" src="{{receiver.avatarUrl || '/images/avatar.png'}}"></image>
+          <image class="person-avatar" src="{{receiver.avatarUrl || '/images/avatar.png'}}" binderror="onAvatarError" data-field="receiver.avatarUrl" data-fallback="/images/avatar.png"></image>
         </view>
         <text class="text-body mt-xs font-bold">{{receiver.nickName || '请选择'}} <text class="text-sub" wx:if="{{receiver.userId === openid}}">(我)</text></text>
       </view>

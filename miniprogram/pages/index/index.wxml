@@ -4,7 +4,7 @@
   <view class="header flex-row" wx:if="{{hasUserInfo}}">
     <view class="flex-row" style="flex: 1; align-items: center;">
       <button class="avatar-wrapper" open-type="chooseAvatar" bind:chooseavatar="onChooseAvatar">
-        <image class="avatar" src="{{userInfo.avatarUrl || '/images/avatar.png'}}"></image>
+        <image class="avatar" src="{{userInfo.avatarUrl || '/images/avatar.png'}}" binderror="onAvatarError" data-field="userInfo.avatarUrl" data-fallback="/images/avatar.png"></image>
       </button>
       <view class="flex-col user-info">
         <input type="nickname" class="nickname text-h2" value="{{userInfo.nickName}}" bindblur="onInputNickname" placeholder="点击设置昵称"/>

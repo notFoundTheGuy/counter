@@ -120,6 +120,14 @@ Page({
     })
   },
 
+  onAvatarError(e) {
+    const { dataset } = e.currentTarget || {}
+    const fallback = dataset.fallback || '/images/avatar.png'
+    if (dataset.field) {
+      this.setData({ [dataset.field]: fallback })
+    }
+  },
+
   onChooseAvatar(e) {
     const { avatarUrl } = e.detail
     wx.showLoading({ title: '上传中...' })

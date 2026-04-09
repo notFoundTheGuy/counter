@@ -1,6 +1,42 @@
 // pages/room/index.js
 const app = getApp()
 const db = wx.cloud.database()
+
+// 将 cloud:// 头像链接批量转为 HTTPS 临时链接，失败则回退到本地头像
+function resolveCloudAvatars(members) {
+  const cloudUrls = []
+  const indexMap = {}
+  ;(members || []).forEach((m, i) => {
+    if (m.avatarUrl && m.avatarUrl.startsWith('cloud://')) {
+      indexMap[m.avatarUrl] = i
+      cloudUrls.push(m.avatarUrl)
+    }
+  })
+  if (cloudUrls.length === 0) return Promise.resolve(members)
+  return new Promise(resolve => {
+    wx.cloud.getTempFileURL({
+      fileList: cloudUrls,
+      success: res => {
+        if (res.fileList) {
+          res.fileList.forEach(f => {
+            const idx = indexMap[f.fileID]
+            if (idx !== undefined) {
+              if (f.status === 0 && f.tempFileURL) {
+                members[idx].avatarUrl = f.tempFileURL
+              } else {
+                // 获取失败（如 STORAGE_EXCEED_AUTHORITY），回退到本地头像
+                members[idx].avatarUrl = '/images/avatars/avatar.png'
+              }
+            }
+          })
+        }
+        resolve(members)
+      },
+      fail: () => resolve(members)
+    })
+  })
+}
+
 const LOCAL_AVATARS = Array.from({ length: 10 }, (_, index) => {
   if (index === 0) return '/images/avatars/avatar.png'
   return `/images/avatars/avatar${index}.png`
@@ -409,6 +445,23 @@ Page({
     }
   },
 
+  onAvatarError(e) {
+    const { dataset } = e.currentTarget || {}
+    const fallback = dataset.fallback || '/images/avatars/avatar.png'
+    if (dataset.memberIndex !== undefined) {
+      const key = `room.members[${dataset.memberIndex}].avatarUrl`
+      this.setData({ [key]: fallback })
+    } else if (dataset.field) {
+      this.setData({ [dataset.field]: fallback })
+    } else if (dataset.userId && dataset.list) {
+      const list = this.data[dataset.list] || []
+      const idx = list.findIndex(m => m.userId === dataset.userId)
+      if (idx >= 0) {
+        this.setData({ [`${dataset.list}[${idx}].avatarUrl`]: fallback })
+      }
+    }
+  },
+
   getRecordTimestamp(createTime) {
     if (!createTime) return 0
     if (createTime instanceof Date) return createTime.getTime()
@@ -637,20 +690,22 @@ Page({
           
           room.members = (room.members || []).map(member => this.normalizeMemberAvatar(member))
           room.members.sort((a, b) => b.score - a.score)
-          const transferCandidates = this.getTransferCandidates(room.members)
-          const batchTransferState = this.syncBatchTransferMembers(transferCandidates)
-          this.setData({
-            room,
-            memberCount: room.members.length,
-            isCreator: room.creatorId === this.data.openid,
-            shortRoomNo: room.roomNo || this.data.roomId.slice(-4).toUpperCase(),
-            roomLoading: false,
-            transferCandidates,
-            batchTransferMembers: batchTransferState.batchTransferMembers,
-            batchReceiverMap: batchTransferState.batchReceiverMap,
-            records: this.buildDisplayRecords(this.data.rawRecords, room.members)
-          }, () => {
-            this.updateTransferSubmitState()
+          resolveCloudAvatars(room.members).then(() => {
+            const transferCandidates = this.getTransferCandidates(room.members)
+            const batchTransferState = this.syncBatchTransferMembers(transferCandidates)
+            this.setData({
+              room,
+              memberCount: room.members.length,
+              isCreator: room.creatorId === this.data.openid,
+              shortRoomNo: room.roomNo || this.data.roomId.slice(-4).toUpperCase(),
+              roomLoading: false,
+              transferCandidates,
+              batchTransferMembers: batchTransferState.batchTransferMembers,
+              batchReceiverMap: batchTransferState.batchReceiverMap,
+              records: this.buildDisplayRecords(this.data.rawRecords, room.members)
+            }, () => {
+              this.updateTransferSubmitState()
+            })
           })
           
           // 判断自己是否被踢出

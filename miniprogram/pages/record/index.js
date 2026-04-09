@@ -42,6 +42,14 @@ Page({
     }
   },
 
+  onAvatarError(e) {
+    const { dataset } = e.currentTarget || {}
+    const fallback = dataset.fallback || '/images/avatar.png'
+    if (dataset.field) {
+      this.setData({ [dataset.field]: fallback })
+    }
+  },
+
   cancelRecord() {
     wx.navigateBack()
   },

@@ -1,4 +1,34 @@
 // pages/history_detail/index.js
+
+// 将 cloud:// 头像链接批量转为 HTTPS 临时链接
+function resolveCloudAvatars(members) {
+  const cloudUrls = []
+  const indexMap = {}
+  ;(members || []).forEach((m, i) => {
+    if (m.avatarUrl && m.avatarUrl.startsWith('cloud://')) {
+      indexMap[m.avatarUrl] = i
+      cloudUrls.push(m.avatarUrl)
+    }
+  })
+  if (cloudUrls.length === 0) return Promise.resolve(members)
+  return new Promise(resolve => {
+    wx.cloud.getTempFileURL({
+      fileList: cloudUrls,
+      success: res => {
+        if (res.fileList) {
+          res.fileList.forEach(f => {
+            if (f.tempFileURL && indexMap[f.fileID] !== undefined) {
+              members[indexMap[f.fileID]].avatarUrl = f.tempFileURL
+            }
+          })
+        }
+        resolve(members)
+      },
+      fail: () => resolve(members)
+    })
+  })
+}
+
 Page({
   data: {
     roomId: '',
@@ -36,6 +66,15 @@ Page({
     })
   },
 
+  onAvatarError(e) {
+    const { dataset } = e.currentTarget || {}
+    const fallback = dataset.fallback || '/images/avatar.png'
+    if (dataset.memberIndex !== undefined) {
+      const key = `room.members[${dataset.memberIndex}].avatarUrl`
+      this.setData({ [key]: fallback })
+    }
+  },
+
   fetchData() {
     wx.showLoading({ title: '加载中...' })
     const db = wx.cloud.database()
@@ -46,9 +85,11 @@ Page({
       room.members.sort((a, b) => b.score - a.score)
       const date = new Date(room.endTime)
       room.dateStr = `${date.getFullYear()}-${(date.getMonth() + 1).toString().padStart(2, '0')}-${date.getDate().toString().padStart(2, '0')} ${date.getHours().toString().padStart(2, '0')}:${date.getMinutes().toString().padStart(2, '0')}`
-      
-      this.setData({ room })
-      
+
+      return resolveCloudAvatars(room.members).then(() => {
+        this.setData({ room })
+      })
+    }).then(() => {
       // 获取流水
       return db.collection('records')
         .where({ roomId: this.data.roomId })

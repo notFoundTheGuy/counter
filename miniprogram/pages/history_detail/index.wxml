@@ -10,7 +10,7 @@
     
     <view class="members-grid">
       <view class="member-item" wx:for="{{room.members}}" wx:key="userId">
-        <image class="member-avatar" src="{{item.avatarUrl || '/images/avatar.png'}}"></image>
+        <image class="member-avatar" src="{{item.avatarUrl || '/images/avatar.png'}}" binderror="onAvatarError" data-member-index="{{index}}" data-fallback="/images/avatar.png"></image>
         <text class="member-name text-body">{{item.nickName}}</text>
         <text class="member-score text-h2 {{item.score > 0 ? 'text-positive' : (item.score < 0 ? 'text-negative' : '')}}">{{item.score > 0 ? '+' : ''}}{{item.score}}</text>
       </view>
