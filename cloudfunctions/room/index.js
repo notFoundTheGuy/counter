@@ -114,10 +114,15 @@ const endRoomByCreator = async (roomId, openid) => {
       if (String(member.userId || '').startsWith('virtual_')) {
         continue
       }
+      const score = Number(member.score) || 0
+      const isWin = score > 0
+      const isDraw = score === 0
       await transaction.collection('users').where({ _openid: member.userId }).update({
         data: {
           totalGames: _.inc(1),
-          totalScore: _.inc(Number(member.score) || 0)
+          winGames: _.inc(isWin ? 1 : 0),
+          drawGames: _.inc(isDraw ? 1 : 0),
+          totalScore: _.inc(score)
         }
       })
     }
@@ -167,12 +172,19 @@ const endRoomByCreatorFast = async (roomId, openid) => {
   })
   const settleTasks = (room.members || [])
     .filter(member => !String(member.userId || '').startsWith('virtual_'))
-    .map(member => db.collection('users').where({ _openid: member.userId }).update({
-      data: {
-        totalGames: _.inc(1),
-        totalScore: _.inc(Number(member.score) || 0)
-      }
-    }))
+    .map(member => {
+      const score = Number(member.score) || 0
+      const isWin = score > 0
+      const isDraw = score === 0
+      return db.collection('users').where({ _openid: member.userId }).update({
+        data: {
+          totalGames: _.inc(1),
+          winGames: _.inc(isWin ? 1 : 0),
+          drawGames: _.inc(isDraw ? 1 : 0),
+          totalScore: _.inc(score)
+        }
+      })
+    })
   if (settleTasks.length > 0) {
     await Promise.all(settleTasks)
   }

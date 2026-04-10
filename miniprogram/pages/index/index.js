@@ -60,7 +60,15 @@ Page({
     if (!userInfo || userInfo.totalGames <= 0) {
       return 0
     }
-    return 65
+    const winGames = userInfo.winGames || 0
+    const totalGames = userInfo.totalGames || 0
+    const drawGames = userInfo.drawGames || 0
+    const validGames = totalGames - drawGames
+    if (validGames <= 0) {
+      return 0
+    }
+    const rate = Math.round((winGames / validGames) * 100)
+    return rate
   },
 
   refreshUserStats() {

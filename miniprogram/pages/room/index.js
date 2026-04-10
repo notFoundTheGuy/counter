@@ -55,7 +55,6 @@ Page({
     roomWatcher: null,
     recordWatcher: null,
     rawRecords: [],
-    swipedRecordId: '',
     roomLoading: true,
     recordsLoading: true,
     showInviteModal: false,
@@ -231,7 +230,7 @@ Page({
       reason,
       message: err && err.message
     })
-    let content = '进入房间失败，请重试'
+    let content = '进入房间失败'
     if (reason === 'join-timeout') {
       content = '加入房间超时，请检查网络后重试'
     } else if (reason === 'network') {
@@ -242,15 +241,11 @@ Page({
     wx.showModal({
       title: '连接异常',
       content,
-      confirmText: '重试',
-      cancelText: '首页',
-      success: res => {
-        this.logInfo('handleInitLoadFailure_action', { confirm: Boolean(res.confirm) })
-        if (res.confirm) {
-          this.initData()
-        } else {
-          wx.switchTab({ url: '/pages/index/index' })
-        }
+      confirmText: '确定',
+      showCancel: false,
+      success: () => {
+        this.logInfo('handleInitLoadFailure_action', { confirm: true })
+        wx.switchTab({ url: '/pages/index/index' })
       }
     })
   },
@@ -760,10 +755,8 @@ Page({
             recordCount: rawRecords.length,
             memberCount: members.length
           })
-          const swipedRecordId = rawRecords.some(record => record._id === this.data.swipedRecordId) ? this.data.swipedRecordId : ''
           this.setData({
             rawRecords,
-            swipedRecordId,
             records: this.buildDisplayRecords(rawRecords, members)
           })
           this.setData({ recordsLoading: false })
@@ -995,49 +988,6 @@ Page({
 
   onTransferRemarkInput(e) {
     this.setData({ transferRemark: e.detail.value })
-  },
-
-  onRecordTouchStart(e) {
-    const touch = (e.changedTouches || [])[0]
-    if (!touch) {
-      return
-    }
-    this.recordTouchStartX = touch.clientX
-    this.recordTouchStartY = touch.clientY
-  },
-
-  onRecordTouchEnd(e) {
-    const touch = (e.changedTouches || [])[0]
-    const recordId = e.currentTarget.dataset.id
-    if (!touch || !recordId) {
-      return
-    }
-    const deltaX = touch.clientX - (this.recordTouchStartX || touch.clientX)
-    const deltaY = touch.clientY - (this.recordTouchStartY || touch.clientY)
-    this.recordTouchStartX = 0
-    this.recordTouchStartY = 0
-    if (Math.abs(deltaY) > Math.abs(deltaX)) {
-      return
-    }
-    if (deltaX <= -50) {
-      if (this.data.swipedRecordId !== recordId) {
-        this.setData({ swipedRecordId: recordId })
-      }
-      return
-    }
-    if (deltaX >= 30 && this.data.swipedRecordId === recordId) {
-      this.setData({ swipedRecordId: '' })
-      return
-    }
-    if (this.data.swipedRecordId && this.data.swipedRecordId !== recordId) {
-      this.setData({ swipedRecordId: '' })
-    }
-  },
-
-  closeRecordSwipe() {
-    if (this.data.swipedRecordId) {
-      this.setData({ swipedRecordId: '' })
-    }
   },
 
   getTransferPayload() {
@@ -1474,54 +1424,6 @@ Page({
             }
           }).catch(() => wx.hideLoading())
         }
-      }
-    })
-  },
-
-  revokeLatestRecord() {
-    if (!this.data.records.length) {
-      wx.showToast({ title: '暂无可撤销流水', icon: 'none' })
-      return
-    }
-    wx.showModal({
-      title: '撤销最新一笔',
-      content: '确认撤销最新一笔流水？',
-      success: confirmRes => {
-        if (!confirmRes.confirm) return
-        wx.showLoading({ title: '处理中...' })
-        wx.cloud.callFunction({
-          name: 'record',
-          data: { action: 'revoke', roomId: this.data.roomId }
-        }).then(r => {
-          wx.hideLoading()
-          if (!r.result.success) wx.showToast({ title: r.result.message || '撤销失败', icon: 'none' })
-        }).catch(() => {
-          wx.hideLoading()
-          wx.showToast({ title: '网络异常，请重试', icon: 'none' })
-        })
-      }
-    })
-  },
-
-  deleteRecord(e) {
-    const recordId = e.currentTarget.dataset.id
-    this.setData({ swipedRecordId: '' })
-    wx.showModal({
-      title: '删除记录',
-      content: '删除后分数将恢复至该笔记账前状态，确认删除？',
-      success: confirmRes => {
-        if (!confirmRes.confirm) return
-        wx.showLoading({ title: '处理中...' })
-        wx.cloud.callFunction({
-          name: 'record',
-          data: { action: 'delete', roomId: this.data.roomId, recordId }
-        }).then(r => {
-          wx.hideLoading()
-          if (!r.result.success) wx.showToast({ title: r.result.message || '删除失败', icon: 'none' })
-        }).catch(() => {
-          wx.hideLoading()
-          wx.showToast({ title: '网络异常，请重试', icon: 'none' })
-        })
       }
     })
   }

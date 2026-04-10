@@ -68,13 +68,11 @@
   </view>
 
   <!-- Records Flow -->
-  <view class="records-section mt-lg" bindtap="closeRecordSwipe">
+  <view class="records-section mt-lg">
     <view class="flex-row justify-between mb-sm records-toolbar">
       <view class="flex-col">
         <text class="text-h2">流水</text>
-        <text class="text-sub mt-xs" wx:if="{{records.length}}">左滑删 · 右上撤</text>
       </view>
-      <button class="title-action-btn btn-revoke-sm" wx:if="{{isCreator && records.length > 0}}" bindtap="revokeLatestRecord">撤销最新</button>
     </view>
     <block wx:if="{{recordsLoading}}">
       <view class="module-loading">
@@ -91,37 +89,32 @@
       <view class="record-list timeline-list">
         <view class="timeline-wrapper" wx:for="{{records}}" wx:key="_id">
           <view class="timeline-dot {{item.payerId === openid ? 'bg-negative' : 'bg-primary'}} {{item.isLatest ? 'timeline-dot-latest' : ''}}"></view>
-          <view class="record-swipe-item" data-id="{{item._id}}" bindtouchstart="onRecordTouchStart" bindtouchend="onRecordTouchEnd">
-            <view class="record-delete-action" catchtap="deleteRecord" data-id="{{item._id}}">
-              <text>删除</text>
+          <view class="record-item flex-col">
+            <view class="flex-row justify-between mb-xs w-full">
+              <view class="flex-row align-center">
+                <text class="text-sub">{{item.timeStr}}</text>
+                <text class="record-latest-tag" wx:if="{{item.isLatest}}">最新</text>
+              </view>
+              <view class="total-tag text-sub">总计: {{item.totalAmount}}分</view>
             </view>
-            <view class="record-item flex-col record-swipe-content {{swipedRecordId === item._id ? 'record-swipe-open' : ''}}">
-              <view class="flex-row justify-between mb-xs w-full">
-                <view class="flex-row align-center">
-                  <text class="text-sub">{{item.timeStr}}</text>
-                  <text class="record-latest-tag" wx:if="{{item.isLatest}}">最新</text>
-                </view>
-                <view class="total-tag text-sub">总计: {{item.totalAmount}}分</view>
+            <view class="record-detail flex-row w-full justify-between">
+              <view class="payer-side flex-col align-end">
+                <text class="payer-name">{{item.payerName}} <text class="text-sub" wx:if="{{item.payerId === openid}}">(我)</text></text>
+                <text class="text-negative text-sub mt-xs">支出</text>
               </view>
-              <view class="record-detail flex-row w-full justify-between">
-                <view class="payer-side flex-col align-end">
-                  <text class="payer-name">{{item.payerName}} <text class="text-sub" wx:if="{{item.payerId === openid}}">(我)</text></text>
-                  <text class="text-negative text-sub mt-xs">支出</text>
-                </view>
-                <view class="arrow-side">
-                  <text class="icon-arrow-right"></text>
-                </view>
-                <view class="receiver-side flex-col">
-                  <view class="receiver-row flex-row justify-between {{r.userId === openid ? 'bg-primary-light' : 'bg-gray-light'}}" wx:for="{{item.receivers}}" wx:for-item="r" wx:key="userId">
-                    <text class="text-body">{{r.nickName}} <text class="text-sub" wx:if="{{r.userId === openid}}">(我)</text></text>
-                    <text class="text-positive font-bold">+{{r.amount}}</text>
-                  </view>
+              <view class="arrow-side">
+                <text class="icon-arrow-right"></text>
+              </view>
+              <view class="receiver-side flex-col">
+                <view class="receiver-row flex-row justify-between {{r.userId === openid ? 'bg-primary-light' : 'bg-gray-light'}}" wx:for="{{item.receivers}}" wx:for-item="r" wx:key="userId">
+                  <text class="text-body">{{r.nickName}} <text class="text-sub" wx:if="{{r.userId === openid}}">(我)</text></text>
+                  <text class="text-positive font-bold">+{{r.amount}}</text>
                 </view>
               </view>
-              <view wx:if="{{item.remark}}" class="remark-row flex-row text-sub w-full">
-                <text class="icon-chat"></text>
-                <text class="ml-xs">备注: {{item.remark}}</text>
-              </view>
+            </view>
+            <view wx:if="{{item.remark}}" class="remark-row flex-row text-sub w-full">
+              <text class="icon-chat"></text>
+              <text class="ml-xs">备注: {{item.remark}}</text>
             </view>
           </view>
         </view>

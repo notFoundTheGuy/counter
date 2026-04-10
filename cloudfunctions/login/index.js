@@ -52,6 +52,8 @@ exports.main = async (event, context) => {
         nickName: normalizeNickName(event.nickName),
         avatarUrl: event.avatarUrl || pickRandomLocalAvatar(),
         totalGames: 0,
+        winGames: 0,
+        drawGames: 0,
         totalScore: 0,
         createTime: db.serverDate(),
         updateTime: db.serverDate()

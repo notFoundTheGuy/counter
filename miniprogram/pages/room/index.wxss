@@ -1,6 +1,6 @@
 /* pages/room/index.wxss */
 .pb-spacing {
-  padding-bottom: 160rpx; /* Reserve space for FAB */
+  padding-bottom: calc(160rpx + env(safe-area-inset-bottom));
 }
 
 .room-header {
@@ -73,15 +73,6 @@
   color: var(--text-main);
   border: 2rpx solid var(--border);
   box-shadow: var(--shadow-sm);
-}
-
-.btn-revoke-sm {
-  background: var(--surface);
-  color: var(--negative);
-  border: 2rpx solid rgba(240, 68, 56, 0.18);
-  box-shadow: var(--shadow-sm);
-  margin-left: auto !important;
-  margin-right: 0 !important;
 }
 
 .members-section {
@@ -307,46 +298,6 @@
   border-radius: 24rpx;
   box-shadow: 0 4rpx 16rpx rgba(0,0,0,0.03);
   border: 2rpx solid rgba(0,0,0,0.02);
-}
-
-.record-swipe-item {
-  position: relative;
-  overflow: hidden;
-  border-radius: 24rpx;
-  margin-bottom: 0;
-  background: transparent;
-}
-
-.record-delete-action {
-  position: absolute;
-  top: 0;
-  right: 0;
-  bottom: 0;
-  width: 148rpx;
-  background: #F04438;
-  color: #FFFFFF;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 28rpx;
-  font-weight: 600;
-  border-radius: 0 24rpx 24rpx 0;
-  z-index: 0;
-}
-
-.record-swipe-content {
-  position: relative;
-  z-index: 1;
-  width: 100%;
-  background: var(--surface);
-  border-radius: 24rpx;
-  margin-bottom: 0;
-  transition: transform 0.22s ease;
-  will-change: transform;
-}
-
-.record-swipe-open {
-  transform: translateX(-148rpx);
 }
 
 .timeline-list {
