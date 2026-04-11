@@ -47,7 +47,7 @@
         <view class="members-row">
           <view class="member-item" wx:for="{{room.members}}" wx:key="userId" bindtap="onMemberTap" data-id="{{item.userId}}" hover-class="item-hover" hover-stay-time="80">
             <view class="avatar-wrapper-relative">
-              <image class="member-avatar {{item.userId === openid ? 'border-primary' : ''}}" src="{{item.avatarUrl || '/images/avatars/avatar.png'}}" binderror="onAvatarError" data-member-index="{{index}}" data-fallback="/images/avatars/avatar.png"></image>
+              <image class="member-avatar {{item.userId === openid ? 'border-primary' : ''}}" src="{{item.avatarUrl || '/images/avatars/avatar.png'}}" lazy-load binderror="onAvatarError" data-member-index="{{index}}" data-fallback="/images/avatars/avatar.png"></image>
               <view class="badge-me" wx:if="{{item.userId === openid}}">我</view>
             </view>
             <text class="member-name text-body">{{item.nickName}}</text>
@@ -157,16 +157,15 @@
       </view>
       <view class="transfer-users-card" wx:if="{{transferMode === 'single'}}">
         <view class="transfer-user">
-          <image class="transfer-avatar" src="{{(isTransferOut ? transferMe.avatarUrl : transferTarget.avatarUrl) || '/images/avatars/avatar.png'}}" binderror="onAvatarError" data-field="{{isTransferOut ? 'transferMe.avatarUrl' : 'transferTarget.avatarUrl'}}" data-fallback="/images/avatars/avatar.png"></image>
-          <text class="transfer-name">{{isTransferOut ? transferMe.nickName : transferTarget.nickName}} <text class="text-sub" wx:if="{{isTransferOut}}">(我)</text></text>
+          <image class="transfer-avatar" src="{{transferMe.avatarUrl || '/images/avatars/avatar.png'}}" binderror="onAvatarError" data-field="transferMe.avatarUrl" data-fallback="/images/avatars/avatar.png"></image>
+          <text class="transfer-name">{{transferMe.nickName}} <text class="text-sub">(我)</text></text>
         </view>
-        <view class="transfer-swap-btn" bindtap="toggleTransferDirection" hover-class="item-hover" hover-stay-time="80">
+        <view class="transfer-swap-btn">
           <text class="icon-arrow-right swap-icon"></text>
-          <text class="swap-text">互换</text>
         </view>
         <view class="transfer-user">
-          <image class="transfer-avatar" src="{{(isTransferOut ? transferTarget.avatarUrl : transferMe.avatarUrl) || '/images/avatars/avatar.png'}}" binderror="onAvatarError" data-field="{{isTransferOut ? 'transferTarget.avatarUrl' : 'transferMe.avatarUrl'}}" data-fallback="/images/avatars/avatar.png"></image>
-          <text class="transfer-name">{{isTransferOut ? transferTarget.nickName : transferMe.nickName}} <text class="text-sub" wx:if="{{!isTransferOut}}">(我)</text></text>
+          <image class="transfer-avatar" src="{{transferTarget.avatarUrl || '/images/avatars/avatar.png'}}" binderror="onAvatarError" data-field="transferTarget.avatarUrl" data-fallback="/images/avatars/avatar.png"></image>
+          <text class="transfer-name">{{transferTarget.nickName}}</text>
         </view>
       </view>
       <view class="transfer-users-card batch-payer-card" wx:else>

@@ -680,7 +680,7 @@
   padding: 28rpx 32rpx;
   margin-bottom: 20rpx;
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   justify-content: space-between;
 }
 
@@ -728,17 +728,16 @@
 
 .transfer-swap-btn {
   padding: 0 20rpx;
-  margin-top: 10rpx;
   display: flex;
-  flex-direction: column;
+  flex-direction: row;
   align-items: center;
+  justify-content: center;
 }
 
 .swap-icon {
   font-size: 40rpx;
   color: var(--primary);
   font-weight: 600;
-  margin-bottom: 8rpx;
 }
 
 .swap-text {

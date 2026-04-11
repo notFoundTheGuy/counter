@@ -1,5 +1,4 @@
 // pages/room/index.js
-const app = getApp()
 const db = wx.cloud.database()
 
 // 将 cloud:// 头像链接批量转为 HTTPS 临时链接，失败则回退到本地头像
@@ -45,6 +44,8 @@ const JOIN_TIMEOUT_MS = 12000
 const WATCH_FIRST_SNAPSHOT_TIMEOUT_MS = 10000
 
 Page({
+  avatarCache: new Map(),
+  
   data: {
     roomId: '',
     room: {},
@@ -104,7 +105,7 @@ Page({
       this.logError('onLoad_invalid_room_id', { options })
       wx.showToast({ title: '房间参数无效', icon: 'none' })
       setTimeout(() => {
-        wx.switchTab({ url: '/pages/index/index' })
+        wx.reLaunch({ url: '/pages/index/index' })
       }, 300)
       return
     }
@@ -138,6 +139,13 @@ Page({
     if (this.keyboardBlurTimer) {
       clearTimeout(this.keyboardBlurTimer)
       this.keyboardBlurTimer = null
+    }
+    if (this.avatarCache) {
+      this.avatarCache.clear()
+    }
+    if (this.submitTimer) {
+      clearTimeout(this.submitTimer)
+      this.submitTimer = null
     }
   },
 
@@ -194,7 +202,7 @@ Page({
       this.logError('initData_no_openid')
       wx.showToast({ title: '请先返回首页登录', icon: 'none' })
       setTimeout(() => {
-        wx.switchTab({ url: '/pages/index/index' })
+        wx.reLaunch({ url: '/pages/index/index' })
       }, 300)
       return
     }
@@ -245,7 +253,7 @@ Page({
       showCancel: false,
       success: () => {
         this.logInfo('handleInitLoadFailure_action', { confirm: true })
-        wx.switchTab({ url: '/pages/index/index' })
+        wx.reLaunch({ url: '/pages/index/index' })
       }
     })
   },
@@ -433,10 +441,25 @@ Page({
     if (member && member.avatarUrl) {
       return member
     }
+    
+    const userId = member && member.userId
+    if (userId && this.avatarCache.has(userId)) {
+      return {
+        ...(member || {}),
+        avatarUrl: this.avatarCache.get(userId)
+      }
+    }
+    
     const seed = member && (member.userId || member.nickName)
+    const avatarUrl = this.getAvatarBySeed(seed)
+    
+    if (userId) {
+      this.avatarCache.set(userId, avatarUrl)
+    }
+    
     return {
       ...(member || {}),
-      avatarUrl: this.getAvatarBySeed(seed)
+      avatarUrl
     }
   },
 
@@ -487,11 +510,13 @@ Page({
 
   buildDisplayRecords(records, members) {
     const memberList = members || []
+    const memberMap = new Map(memberList.map(m => [m.userId, m]))
+    
     return (records || [])
       .map(record => {
-        const payer = memberList.find(m => m.userId === record.payerId)
+        const payer = memberMap.get(record.payerId)
         const receivers = (record.receivers || []).map(receiver => {
-          const targetMember = memberList.find(member => member.userId === receiver.userId)
+          const targetMember = memberMap.get(receiver.userId)
           return {
             ...receiver,
             nickName: receiver.nickName || (targetMember && targetMember.nickName) || '未知'
@@ -668,17 +693,10 @@ Page({
         if (snapshot.docs.length > 0) {
           const room = snapshot.docs[0]
           
-          // 若房间已结束，提示并返回首页或历史详情
+          // 若房间已结束，直接跳转到历史详情页
           if (room.status === 1) {
-            wx.showModal({
-              title: '提示',
-              content: '该房间已结束',
-              showCancel: false,
-              success: () => {
-                wx.redirectTo({
-                  url: `/pages/history_detail/index?id=${this.data.roomId}`
-                })
-              }
+            wx.redirectTo({
+              url: `/pages/history_detail/index?id=${this.data.roomId}`
             })
             return
           }
@@ -691,7 +709,7 @@ Page({
             this.setData({
               room,
               memberCount: room.members.length,
-              isCreator: room.creatorId === this.data.openid,
+              isCreator: (room.creatorId || '') === this.data.openid,
               shortRoomNo: room.roomNo || this.data.roomId.slice(-4).toUpperCase(),
               roomLoading: false,
               transferCandidates,
@@ -702,19 +720,6 @@ Page({
               this.updateTransferSubmitState()
             })
           })
-          
-          // 判断自己是否被踢出
-          const amIMember = room.members.some(m => m.userId === this.data.openid)
-          if (!amIMember && !this.data.isCreator) {
-             wx.showModal({
-              title: '提示',
-              content: '您已被移出该房间',
-              showCancel: false,
-              success: () => {
-                wx.switchTab({ url: '/pages/index/index' }) // 如果没有tabBar使用reLaunch
-              }
-            })
-          }
         } else {
           this.logError('watchRoom_empty_snapshot')
           this.setData({ roomLoading: false })
@@ -757,9 +762,9 @@ Page({
           })
           this.setData({
             rawRecords,
-            records: this.buildDisplayRecords(rawRecords, members)
+            records: this.buildDisplayRecords(rawRecords, members),
+            recordsLoading: false
           })
-          this.setData({ recordsLoading: false })
         },
         onError: err => {
           this.logError('watchRecords_error', { err })
@@ -852,12 +857,6 @@ Page({
       isTransferOut: true,
       batchTransferMembers: [],
       batchReceiverMap: {}
-    })
-  },
-
-  toggleTransferDirection() {
-    this.setData({
-      isTransferOut: !this.data.isTransferOut
     })
   },
 
@@ -1004,16 +1003,16 @@ Page({
         receivers
       }
     }
-    const payerId = this.data.isTransferOut ? this.data.openid : this.data.transferTarget.userId
-    const receiverId = this.data.isTransferOut ? this.data.transferTarget.userId : this.data.openid
-    const receiverName = this.data.isTransferOut ? this.data.transferTarget.nickName : this.data.transferMe.nickName
+    const payerId = this.data.openid
+    const receiverId = this.data.transferTarget.userId
+    const receiverName = this.data.transferTarget.nickName
     return {
       payerId,
       receivers: [{
         userId: receiverId,
         nickName: receiverName,
         amount: Number(this.data.transferAmount)
-        }]
+      }]
     }
   },
 
@@ -1021,6 +1020,14 @@ Page({
     if (this.data.isSubmittingTransfer || !this.data.canSubmitTransfer) {
       return
     }
+    
+    if (this.submitTimer) {
+      return
+    }
+    this.submitTimer = setTimeout(() => {
+      this.submitTimer = null
+    }, 1000)
+    
     const payload = this.getTransferPayload()
     const totalAmount = payload.receivers.reduce((sum, receiver) => sum + Number(receiver.amount || 0), 0)
     const doSubmit = () => {
@@ -1041,7 +1048,7 @@ Page({
           wx.showToast({ title: (res.result && res.result.message) || '记账失败', icon: 'none' })
           return
         }
-        wx.showToast({ title: '记账成功' })
+        wx.showToast({ title: '记账成功', icon: 'success' })
         this.closeTransferModal()
       }).catch(() => {
         wx.hideLoading()
@@ -1049,10 +1056,6 @@ Page({
       }).finally(() => {
         this.setData({ isSubmittingTransfer: false })
       })
-    }
-    if (totalAmount >= 100) {
-      // 需求：去掉大额转账确认
-      // doSubmit()
     }
     doSubmit()
   },
@@ -1116,7 +1119,7 @@ Page({
             nickName,
             avatarUrl
           }
-        }).finally(() => {
+        }).then(() => {
           const room = this.data.room || {}
           const members = room.members || []
           const myIndex = members.findIndex(m => m.userId === this.data.openid)
@@ -1131,6 +1134,11 @@ Page({
             })
           }
           wx.showToast({ title: '保存成功', icon: 'success' })
+        }).catch(() => {
+          wx.showToast({ title: '同步房间信息失败', icon: 'none' })
+          this.setData({
+            isSavingProfile: false
+          })
         })
       }).catch(err => {
         wx.hideLoading()
@@ -1221,9 +1229,9 @@ Page({
             wx.showToast({ title: (r.result && r.result.message) || '退出失败', icon: 'none' })
             return
           }
-          wx.showToast({ title: '已退出房间' })
+          wx.showToast({ title: '已退出房间', icon: 'success' })
           setTimeout(() => {
-            wx.switchTab({ url: '/pages/index/index' })
+            wx.reLaunch({ url: '/pages/index/index' })
           }, 200)
         }).catch(() => {
           wx.hideLoading()
@@ -1287,7 +1295,7 @@ Page({
             return
           }
           wx.hideLoading()
-          wx.showToast({ title: '添加成功' })
+          wx.showToast({ title: '添加成功', icon: 'success' })
           this.closeInviteModal()
         }).catch(() => {
           wx.hideLoading()
@@ -1316,7 +1324,7 @@ Page({
       }
     }).then(() => {
       wx.hideLoading()
-      wx.showToast({ title: '添加成功' })
+      wx.showToast({ title: '添加成功', icon: 'success' })
       this.closeInviteModal()
     }).catch(() => {
       wx.hideLoading()
@@ -1355,7 +1363,7 @@ Page({
             wx.showToast({ title: (r.result && r.result.message) || '修改失败', icon: 'none' })
             return
           }
-          wx.showToast({ title: '修改成功' })
+          wx.showToast({ title: '修改成功', icon: 'success' })
         }).catch(() => {
           wx.hideLoading()
           wx.showToast({ title: '网络异常', icon: 'none' })
@@ -1378,7 +1386,9 @@ Page({
             wx.hideLoading()
             if (!res.result.success) {
               wx.showToast({ title: res.result.message || '操作失败', icon: 'none' })
+              return
             }
+            wx.showToast({ title: '清空成功', icon: 'success' })
           }).catch(() => wx.hideLoading())
         }
       }
@@ -1399,29 +1409,9 @@ Page({
             wx.hideLoading()
             if (!res.result.success) {
               wx.showToast({ title: res.result.message || '操作失败', icon: 'none' })
+              return
             }
-          }).catch(() => wx.hideLoading())
-        }
-      }
-    })
-  },
-
-  kickMember(e) {
-    const targetId = e.currentTarget.dataset.id
-    wx.showModal({
-      title: '踢出成员',
-      content: '确认将该成员移出房间？其当前分数将被保留但不参与后续记账。',
-      success: res => {
-        if (res.confirm) {
-          wx.showLoading({ title: '处理中...' })
-          wx.cloud.callFunction({
-            name: 'room',
-            data: { action: 'kick', roomId: this.data.roomId, targetOpenid: targetId }
-          }).then(res => {
-            wx.hideLoading()
-            if (!res.result.success) {
-              wx.showToast({ title: res.result.message || '操作失败', icon: 'none' })
-            }
+            wx.showToast({ title: '房间已结束', icon: 'success' })
           }).catch(() => wx.hideLoading())
         }
       }
